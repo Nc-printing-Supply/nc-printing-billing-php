@@ -1,0 +1,9 @@
+/system/config.php
+/storage/images/*
+/storage/logs/*
+/storage/sessions/*
+!/storage/**/.gitkeep
+/tools/node_modules
+/tools/test-output
+*.zip
+/dist

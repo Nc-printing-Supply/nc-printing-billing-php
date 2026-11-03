@@ -1,0 +1,19 @@
+{
+  "name": "nc-billing-php-tools",
+  "private": true,
+  "description": "Development only: builds public_html/assets and runs browser tests. Not needed on the hosting.",
+  "scripts": {
+    "build": "node build-assets.mjs && tailwindcss -i app.css -o ../public_html/assets/app.css --minify",
+    "watch": "tailwindcss -i app.css -o ../public_html/assets/app.css --watch",
+    "e2e": "tsx e2e.ts"
+  },
+  "devDependencies": {
+    "@fontsource/sarabun": "^5.3.0",
+    "@tailwindcss/cli": "^4.3.4",
+    "alpinejs": "^3.17.5",
+    "dotenv": "^18.0.9",
+    "playwright-core": "^1.64.1",
+    "tailwindcss": "^4.3.4",
+    "tsx": "^4.23.15"
+  }
+}

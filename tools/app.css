@@ -1,0 +1,65 @@
+@import "tailwindcss" source(none);
+@source "../system/views";
+@source "../system/lib";
+@source "../system/controllers";
+@source "../public_html/assets/js/app.js";
+@source "../public_html/assets/js/forms.js";
+@import "./fonts.css";
+
+/* Design tokens — same as the Node.js version */
+@theme {
+  --font-sans: "Sarabun", "Noto Sans Thai", system-ui, sans-serif;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-500: #3b6ff5;
+  --color-brand-600: #2557e6;
+  --color-brand-700: #1d45c2;
+  --color-ink: #1f2937;
+  --color-muted: #6b7280;
+  --color-line: #e5e7eb;
+  --color-canvas: #f4f6fa;
+}
+
+html { font-size: 14px; }
+body { @apply bg-canvas text-ink antialiased; font-family: var(--font-sans); }
+[x-cloak] { display: none !important; }
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-[14px] outline-none transition
+      placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-gray-50 disabled:text-gray-500;
+  }
+  .input.invalid { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
+  .label { @apply mb-1 block text-[13px] font-medium text-gray-600; }
+  .card { @apply rounded-lg border border-line bg-white; }
+  .table-wrap { @apply overflow-x-auto; }
+  .tbl { @apply w-full text-[13.5px]; }
+  .tbl th { @apply whitespace-nowrap border-b border-line bg-gray-50 px-3 py-2 text-left text-[12.5px] font-semibold text-gray-600; }
+  .tbl td { @apply border-b border-gray-100 px-3 py-2 align-middle; }
+  .tbl tbody tr:hover { @apply bg-brand-50/40; }
+  .num { @apply text-right tabular-nums whitespace-nowrap; }
+  .btn { @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-white px-3.5 text-[14px] font-medium text-ink transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-sm { @apply h-7 px-2.5 text-[13px]; }
+  .btn-primary { @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-danger { @apply border-red-200 text-red-600 hover:bg-red-50; }
+  .btn-ghost { @apply border-transparent bg-transparent text-gray-600 hover:bg-gray-100; }
+  .icon-btn { @apply rounded p-1.5 text-gray-500 hover:bg-gray-100; }
+  .err { @apply mt-1 text-[12.5px] text-red-600; }
+  .hint { @apply mt-1 text-[12px] text-muted; }
+  .tab { @apply whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-[14px] text-gray-600 hover:text-ink; }
+  .tab.active { @apply border-brand-600 font-semibold text-brand-700; }
+}
+
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+.toast-in { animation: toast-in .18s ease-out; }
+
+/* ---------- A4 document ---------- */
+.a4 { width: 210mm; min-height: 297mm; padding: 14mm 14mm 12mm; box-sizing: border-box; }
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { background: #fff !important; }
+  .a4 { box-shadow: none !important; margin: 0 !important; }
+  .no-print { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
