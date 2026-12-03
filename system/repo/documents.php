@@ -218,15 +218,19 @@ function create_document(array $in, int $userId, array $opts = []): array
     $t = doc_totals($in);
     return tx(function () use ($in, $userId, $opts, $t) {
         check_customer($in['customer_id']);
-        $isRoot = $in['doc_type'] !== 'QT' && !is_note($in['doc_type']);
+        $isRoot = $in['doc_type'] !== 'QT' && $in['doc_type'] !== 'DO' && !is_note($in['doc_type']);
         $origValue = null;
         if ($in['source_id']) {
-            $s = one('SELECT id, doc_type, status FROM documents WHERE id = ? FOR UPDATE', [$in['source_id']]);
+            $s = one('SELECT id, doc_type, doc_no, status, source_id FROM documents WHERE id = ? FOR UPDATE', [$in['source_id']]);
             if (!$s) throw new AppError('ไม่พบเอกสารต้นทาง', 422);
             if ($s['status'] === 'void') throw new AppError('เอกสารต้นทางถูกยกเลิกแล้ว ไม่สามารถแปลงได้', 422);
             if (empty($opts['force_not_root']) && !in_array($in['doc_type'], DOC_META[$s['doc_type']]['convert_to'], true))
                 throw new AppError('ไม่สามารถแปลง' . DOC_META[$s['doc_type']]['label'] . 'เป็น' . DOC_META[$in['doc_type']]['label'] . 'ได้', 422);
-            if ($s['doc_type'] !== 'QT') $isRoot = false;
+            if ($s['doc_type'] === 'DO' && $isRoot && delivery_billed_by($s)) // a delivery note made from an invoice is already billed
+                throw new AppError("ใบส่งของ {$s['doc_no']} ออกจาก" . delivery_billed_by($s) . ' แล้ว ไม่ต้องออกเอกสารขายซ้ำ', 422);
+            if ($s['doc_type'] === 'DO' && $isRoot && ($dup = scalar("SELECT doc_no FROM documents WHERE source_id = ? AND doc_type IN ('IV','RE','TX') AND status <> 'void' LIMIT 1", [$s['id']])))
+                throw new AppError("ใบส่งของ {$s['doc_no']} วางบิลแล้วด้วยเอกสาร $dup", 422);
+            if (!is_pre_sale($s['doc_type'])) $isRoot = false;
             if (is_note($in['doc_type'])) $origValue = note_base($in, $t['vat_base']);
             if ($s['doc_type'] === 'QT' && in_array($s['status'], ['issued', 'draft'], true)) q("UPDATE documents SET status = 'accepted', updated_at = NOW() WHERE id = ?", [$s['id']]);
         }
@@ -291,6 +295,23 @@ function update_document(int $id, array $in): array
     });
 }
 
+/** For a delivery note made from a sale document, the sale it belongs to ("ใบแจ้งหนี้ IV…"); null when it still needs billing. */
+function delivery_billed_by(array $do): ?string
+{
+    if (empty($do['source_id'])) return null;
+    $src = one('SELECT doc_type, doc_no FROM documents WHERE id = ?', [$do['source_id']]);
+    return $src && !is_pre_sale($src['doc_type']) ? DOC_META[$src['doc_type']]['label'] . ' ' . $src['doc_no'] : null;
+}
+
+/** Quotation behind a document (itself, or the quotation a delivery note came from). */
+function quotation_of(array $d): ?array
+{
+    if ($d['doc_type'] === 'QT') return $d;
+    if ($d['doc_type'] !== 'DO' || empty($d['source_id'])) return null;
+    $q = one("SELECT * FROM (" . doc_select_sql() . ") x WHERE x.id = ? AND x.doc_type = 'QT'", [$d['source_id']]);
+    return $q ?: null;
+}
+
 /** Pre-VAT value of a sale after its issued credit/debit notes. */
 function current_value(int $id): int
 {
@@ -308,6 +329,7 @@ function draft_from(int $id, ?string $target = null): array
         throw new AppError('ไม่สามารถแปลง' . DOC_META[$d['doc_type']]['label'] . 'เป็น' . DOC_META[$type]['label'] . 'ได้', 422);
     if ($converting && $d['status'] === 'void') throw new AppError('เอกสารนี้ถูกยกเลิกแล้ว ไม่สามารถแปลงได้', 422);
     $today = today_iso();
+    $quote = $converting && !is_pre_sale($type) ? quotation_of($d) : null; // deposit taken on the quotation
     return [
         'doc_type' => $type, 'doc_no' => '', 'status' => 'issued', 'issue_date' => $today,
         'due_date' => in_array($type, ['IV', 'QT'], true) ? add_days_iso($today, 30) : null,
@@ -317,7 +339,7 @@ function draft_from(int $id, ?string $target = null): array
         'cust_name' => $d['cust_name'], 'cust_tax_id' => $d['cust_tax_id'], 'cust_branch' => $d['cust_branch'], 'cust_address' => $d['cust_address'],
         'cust_contact' => $d['cust_contact'], 'cust_phone' => $d['cust_phone'], 'vat_mode' => $d['vat_mode'], 'vat_rate_bp' => (int)$d['vat_rate_bp'],
         'discount' => (int)$d['discount'],
-        'deposit' => is_note($type) ? 0 : ($converting ? ($d['doc_type'] === 'QT' ? min((int)$d['paid'], (int)$d['total']) : (int)$d['deposit']) : (int)$d['deposit']),
+        'deposit' => is_note($type) || $type === 'DO' ? 0 : ($converting ? ($quote ? min((int)$quote['paid'], (int)$quote['total']) : (int)$d['deposit']) : (int)$d['deposit']),
         'notes' => $converting ? (settings()['default_notes'][$type] ?: $d['notes']) : $d['notes'],
         'source_id' => $converting ? $d['id'] : (is_note($type) ? (int)$d['source_id'] : null),
         'items' => array_map(fn($i) => ['product_id' => $i['product_id'] !== null ? (int)$i['product_id'] : null, 'description' => $i['description'],

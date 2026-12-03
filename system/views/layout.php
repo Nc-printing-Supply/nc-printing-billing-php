@@ -5,7 +5,7 @@ $path = substr($path, strlen(base_path())) ?: '/';
 $brand = $settings['brand_name'] ?: 'NC Printing Supply';
 $nav = [
     [null, [['/app', 'ภาพรวม', 'dashboard']]],
-    ['เอกสารขาย', [['/app/quotations', 'ใบเสนอราคา', 'quote'], ['/app/invoices', 'ใบแจ้งหนี้', 'invoice'], ['/app/receipts', 'ใบเสร็จรับเงิน', 'receipt'],
+    ['เอกสารขาย', [['/app/quotations', 'ใบเสนอราคา', 'quote'], ['/app/delivery-notes', 'ใบส่งของ', 'package'], ['/app/invoices', 'ใบแจ้งหนี้', 'invoice'], ['/app/receipts', 'ใบเสร็จรับเงิน', 'receipt'],
         ['/app/tax-invoices', 'ใบกำกับภาษี', 'tax'], ['/app/credit-notes', 'ใบลดหนี้', 'arrowDown'], ['/app/debit-notes', 'ใบเพิ่มหนี้', 'arrowUp']]],
     ['การเงิน', [['/app/payments', 'รายการรับชำระ', 'wallet'], ['/app/sales-report', 'รายงานการขาย', 'trending']]],
     ['สต็อกสินค้า', [['/app/stock', 'สต็อกคงเหลือ', 'package'], ['/app/stock-moves', 'รับเข้า / จ่ายออก', 'swap'], ['/app/purchase-orders', 'ใบสั่งซื้อ', 'cart']]],
@@ -72,7 +72,7 @@ $brandBlock = function () use ($brand, $settings) {
         <button @click="create=!create" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-600 px-3 text-[14px] font-medium text-white hover:bg-brand-700"><?= icon('plus', 'h-4 w-4') ?><span class="hidden sm:inline">สร้างเอกสาร</span><?= icon('chevronDown', 'h-4 w-4') ?></button>
         <div x-show="create" x-cloak class="absolute right-0 mt-1 w-56 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-lg">
           <?php foreach (CREATABLE_TYPES as $t): ?>
-            <a href="<?= e(url('/app/documents/new', ['type' => $t])) ?>" class="flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-gray-50"><?= icon(['QT' => 'quote', 'IV' => 'invoice', 'RE' => 'receipt', 'TX' => 'tax'][$t], 'h-4 w-4 text-gray-500') ?><?= e(DOC_META[$t]['label']) ?></a>
+            <a href="<?= e(url('/app/documents/new', ['type' => $t])) ?>" class="flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-gray-50"><?= icon(['QT' => 'quote', 'DO' => 'package', 'IV' => 'invoice', 'RE' => 'receipt', 'TX' => 'tax'][$t], 'h-4 w-4 text-gray-500') ?><?= e(DOC_META[$t]['label']) ?></a>
           <?php endforeach; ?>
         </div>
       </div>

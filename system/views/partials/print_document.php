@@ -2,12 +2,15 @@
 /**
  * A4 document, identical on screen and in print.
  * @var array $d document (with items, source, receipt_payment) @var array $co settings @var bool $copy
+ * @var bool $prices false = delivery note printed without prices
  * @var array|null $variant overrides for purchase orders: title, title_en, party_label, due_label, sign, show_bank
  */
 $copy = $copy ?? false;
+$prices = $prices ?? true;
+$isDelivery = $d['doc_type'] === 'DO';
 $variant = $variant ?? null;
 $meta = $variant ?? DOC_META[$d['doc_type']];
-$sign = $variant['sign'] ?? ['QT' => ['ผู้อนุมัติสั่งซื้อ', 'ผู้เสนอราคา'], 'IV' => ['ผู้รับวางบิล', 'ผู้วางบิล'], 'RE' => ['ผู้จ่ายเงิน', 'ผู้รับเงิน'],
+$sign = $variant['sign'] ?? ['QT' => ['ผู้อนุมัติสั่งซื้อ', 'ผู้เสนอราคา'], 'DO' => ['ผู้รับของ', 'ผู้ส่งของ'], 'IV' => ['ผู้รับวางบิล', 'ผู้วางบิล'], 'RE' => ['ผู้จ่ายเงิน', 'ผู้รับเงิน'],
     'TX' => ['ผู้จ่ายเงิน', 'ผู้รับเงิน'], 'CN' => ['ผู้รับใบลดหนี้', 'ผู้ออกใบลดหนี้'], 'DN' => ['ผู้รับใบเพิ่มหนี้', 'ผู้ออกใบเพิ่มหนี้']][$d['doc_type']];
 $rp = $d['receipt_payment'] ?? null;
 $src = $d['source'] ?? null;
@@ -65,23 +68,25 @@ $titleEn = $variant['title_en'] ?? $meta['title_en'];
   <table class="mt-3 w-full border-collapse text-[12px]">
     <thead><tr class="bg-brand-50 [&_th]:border-y [&_th]:border-gray-300 [&_th]:px-2 [&_th]:py-1.5 [&_th]:font-semibold">
       <th class="w-8 text-center">ลำดับ</th><th class="text-left">รายละเอียด</th><th class="w-[68px] text-right">จำนวน</th><th class="w-[52px] text-left">หน่วย</th>
-      <th class="w-[86px] text-right">ราคา/หน่วย</th><th class="w-[70px] text-right">ส่วนลด</th><th class="w-[96px] text-right">จำนวนเงิน</th>
+      <?php if ($prices): ?><th class="w-[86px] text-right">ราคา/หน่วย</th><th class="w-[70px] text-right">ส่วนลด</th><th class="w-[96px] text-right">จำนวนเงิน</th><?php endif; ?>
     </tr></thead>
     <tbody>
       <?php foreach ($d['items'] as $i => $it): ?>
         <tr class="break-inside-avoid align-top [&_td]:border-b [&_td]:border-gray-200 [&_td]:px-2 [&_td]:py-1.5">
           <td class="text-center"><?= $i + 1 ?></td><td class="whitespace-pre-line"><?= e($it['description']) ?></td>
           <td class="text-right tabular-nums"><?= qty($it['qty_milli']) ?></td><td><?= e($it['unit']) ?></td>
-          <td class="text-right tabular-nums"><?= money($it['unit_price']) ?></td><td class="text-right tabular-nums"><?= (int)$it['discount'] ? money($it['discount']) : '-' ?></td>
-          <td class="text-right tabular-nums"><?= money($it['amount']) ?></td>
+          <?php if ($prices): ?><td class="text-right tabular-nums"><?= money($it['unit_price']) ?></td><td class="text-right tabular-nums"><?= (int)$it['discount'] ? money($it['discount']) : '-' ?></td>
+          <td class="text-right tabular-nums"><?= money($it['amount']) ?></td><?php endif; ?>
         </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
 
-  <section class="mt-3 grid grid-cols-[1fr_260px] gap-4 break-inside-avoid">
+  <section class="<?= cx('mt-3 grid gap-4 break-inside-avoid', $prices ? 'grid-cols-[1fr_260px]' : 'grid-cols-1') ?>">
     <div>
-      <div class="rounded bg-gray-100 px-2.5 py-1.5 text-center font-semibold">(<?= e(baht_text($words)) ?>)</div>
+      <?php if ($prices): ?><div class="rounded bg-gray-100 px-2.5 py-1.5 text-center font-semibold">(<?= e(baht_text($words)) ?>)</div><?php endif; ?>
+      <?php if ($isDelivery): ?><div class="<?= $prices ? 'mt-2 ' : '' ?>rounded border border-gray-300 px-2.5 py-1.5">ได้รับสินค้าตามรายการข้างต้นครบถ้วนและอยู่ในสภาพเรียบร้อยแล้ว
+        <span class="text-gray-500">(รวม <?= count($d['items']) ?> รายการ)</span></div><?php endif; ?>
       <?php if ($d['notes']): ?><div class="mt-2"><div class="font-semibold">หมายเหตุ</div><div class="whitespace-pre-line"><?= e($d['notes']) ?></div></div><?php endif; ?>
       <?php if ($showBank): ?>
         <div class="mt-2"><div class="font-semibold">ช่องทางการชำระเงิน</div>
@@ -95,7 +100,7 @@ $titleEn = $variant['title_en'] ?? $meta['title_en'];
         </div>
       <?php endif; ?>
     </div>
-    <table class="w-full text-[12.5px]"><tbody class="[&_td]:py-[3px]">
+    <?php if ($prices): ?><table class="w-full text-[12.5px]"><tbody class="[&_td]:py-[3px]">
       <?php if ($isNote && $d['orig_value'] !== null): $ov = (int)$d['orig_value']; ?>
         <tr><td>มูลค่าตามเอกสารเดิม</td><td class="text-right tabular-nums"><?= money($ov) ?></td></tr>
         <tr><td>มูลค่าที่ถูกต้อง</td><td class="text-right tabular-nums"><?= money($d['doc_type'] === 'CN' ? $ov - (int)$d['vat_base'] : $ov + (int)$d['vat_base']) ?></td></tr>
@@ -120,7 +125,7 @@ $titleEn = $variant['title_en'] ?? $meta['title_en'];
         <tr class="border-t border-gray-300 font-bold text-brand-700 [&_td]:pt-1.5"><td>ยอดรับชำระครั้งนี้</td><td class="text-right tabular-nums"><?= money($rp['amount']) ?></td></tr>
         <?php if ($balanceAfter !== null): ?><tr><td>ยอดคงเหลือหลังชำระ</td><td class="text-right tabular-nums"><?= money(max(0, $balanceAfter)) ?></td></tr><?php endif; ?>
       <?php endif; ?>
-    </tbody></table>
+    </tbody></table><?php else: ?><div></div><?php endif; ?>
   </section>
 
   <section class="mt-10 grid grid-cols-2 gap-10 break-inside-avoid text-center text-[12px]">

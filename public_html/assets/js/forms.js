@@ -47,7 +47,7 @@ document.addEventListener("alpine:init", () => {
       const uses = [...(p.track_stock ? [{ name: p.name, unit: p.unit, q, bal: p.balance_milli }] : []),
         ...p.components.filter((c) => c.track_stock).map((c) => ({ name: c.name, unit: c.unit, q: Math.round((q * c.qty_milli) / 1000) }))];
       if (!uses.length) return null;
-      return (this.head.doc_type !== "QT" ? "ตัดสต็อก: " : "ใช้วัตถุดิบ: ") + uses.map((u) => `${u.name} ${M.qty(u.q)} ${u.unit}` + (u.bal !== undefined && u.q > u.bal ? ` (มี ${M.qty(Math.max(u.bal, 0))})` : "")).join(", ");
+      return (this.head.doc_type !== "QT" && this.head.doc_type !== "DO" ? "ตัดสต็อก: " : "ใช้วัตถุดิบ: ") + uses.map((u) => `${u.name} ${M.qty(u.q)} ${u.unit}` + (u.bal !== undefined && u.q > u.bal ? ` (มี ${M.qty(Math.max(u.bal, 0))})` : "")).join(", ");
     },
     validate() {
       const f = {}, h = this.head, P = this.parsed;

@@ -118,8 +118,8 @@ function ctl_print_document(int $id): never
     $d = get_document($id);
     $copy = ($_GET['copy'] ?? '') === '1';
     echo render('print/page', ['title' => $d['doc_no'], 'auto' => ($_GET['auto'] ?? '') === '1',
-        'links' => [$copy ? 'แสดงต้นฉบับ' : 'แสดงสำเนา' => url("/print/document/$id", $copy ? [] : ['copy' => 1])],
-        'body' => render('partials/print_document', ['d' => $d, 'co' => settings(), 'copy' => $copy])]);
+        'links' => [$copy ? 'แสดงต้นฉบับ' : 'แสดงสำเนา' => url("/print/document/$id", ($copy ? [] : ['copy' => 1]) + array_intersect_key($_GET, ['prices' => 1]))],
+        'body' => render('partials/print_document', ['d' => $d, 'co' => settings(), 'copy' => $copy, 'prices' => !($d['doc_type'] === 'DO' && ($_GET['prices'] ?? '') === '0')])]);
     exit;
 }
 

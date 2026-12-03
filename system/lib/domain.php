@@ -1,14 +1,16 @@
 <?php
 declare(strict_types=1);
 
-const DOC_TYPES = ['QT', 'IV', 'RE', 'TX', 'CN', 'DN'];
-const CREATABLE_TYPES = ['QT', 'IV', 'RE', 'TX'];
+const DOC_TYPES = ['QT', 'DO', 'IV', 'RE', 'TX', 'CN', 'DN'];
+const CREATABLE_TYPES = ['QT', 'DO', 'IV', 'RE', 'TX'];
 
 const DOC_META = [
-    'QT' => ['label' => 'ใบเสนอราคา', 'title' => 'ใบเสนอราคา', 'title_en' => 'QUOTATION', 'path' => 'quotations', 'convert_to' => ['IV', 'TX', 'RE']],
-    'IV' => ['label' => 'ใบแจ้งหนี้', 'title' => 'ใบแจ้งหนี้ / ใบวางบิล', 'title_en' => 'INVOICE', 'path' => 'invoices', 'convert_to' => ['TX', 'CN', 'DN']],
+    'QT' => ['label' => 'ใบเสนอราคา', 'title' => 'ใบเสนอราคา', 'title_en' => 'QUOTATION', 'path' => 'quotations', 'convert_to' => ['DO', 'IV', 'TX', 'RE']],
+    // delivery note: proof of delivery, not a sale (no payment, no VAT report, no stock cut — the invoice does that)
+    'DO' => ['label' => 'ใบส่งของ', 'title' => 'ใบส่งของ', 'title_en' => 'DELIVERY NOTE', 'path' => 'delivery-notes', 'convert_to' => ['IV', 'TX', 'RE']],
+    'IV' => ['label' => 'ใบแจ้งหนี้', 'title' => 'ใบแจ้งหนี้ / ใบวางบิล', 'title_en' => 'INVOICE', 'path' => 'invoices', 'convert_to' => ['DO', 'TX', 'CN', 'DN']],
     'RE' => ['label' => 'ใบเสร็จรับเงิน', 'title' => 'ใบเสร็จรับเงิน', 'title_en' => 'RECEIPT', 'path' => 'receipts', 'convert_to' => ['CN', 'DN']],
-    'TX' => ['label' => 'ใบกำกับภาษี', 'title' => 'ใบกำกับภาษี / ใบเสร็จรับเงิน', 'title_en' => 'TAX INVOICE / RECEIPT', 'path' => 'tax-invoices', 'convert_to' => ['CN', 'DN']],
+    'TX' => ['label' => 'ใบกำกับภาษี', 'title' => 'ใบกำกับภาษี / ใบเสร็จรับเงิน', 'title_en' => 'TAX INVOICE / RECEIPT', 'path' => 'tax-invoices', 'convert_to' => ['DO', 'CN', 'DN']],
     'CN' => ['label' => 'ใบลดหนี้', 'title' => 'ใบลดหนี้', 'title_en' => 'CREDIT NOTE', 'path' => 'credit-notes', 'convert_to' => []],
     'DN' => ['label' => 'ใบเพิ่มหนี้', 'title' => 'ใบเพิ่มหนี้', 'title_en' => 'DEBIT NOTE', 'path' => 'debit-notes', 'convert_to' => []],
 ];
@@ -24,6 +26,9 @@ const NOTE_REASONS = [
 ];
 
 function is_note(string $t): bool { return $t === 'CN' || $t === 'DN'; }
+
+/** Documents that are not a sale themselves: quotations and delivery notes. */
+function is_pre_sale(string $t): bool { return $t === 'QT' || $t === 'DO'; }
 
 function doc_type_from_path(string $p): ?string
 {

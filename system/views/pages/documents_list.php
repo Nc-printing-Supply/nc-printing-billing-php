@@ -38,7 +38,7 @@ $newUrl = url('/app/documents/new', ['type' => $type]);
     <?php else: ?>
       <div class="table-wrap"><table class="tbl">
         <thead><tr><th>วันที่</th><th>เลขที่เอกสาร</th><th>ลูกค้า</th><th class="hidden md:table-cell"><?= $note ? 'อ้างอิงเอกสารเดิม' : 'อ้างอิง' ?></th>
-          <?php if ($type !== 'RE' && !$note): ?><th class="hidden lg:table-cell"><?= $type === 'QT' ? 'ยืนราคาถึง' : 'ครบกำหนด' ?></th><?php endif; ?>
+          <?php if ($type !== 'RE' && $type !== 'DO' && !$note): ?><th class="hidden lg:table-cell"><?= $type === 'QT' ? 'ยืนราคาถึง' : 'ครบกำหนด' ?></th><?php endif; ?>
           <th class="num">ยอดรวม</th><?php if ($payable): ?><th class="num hidden sm:table-cell">คงค้าง</th><?php endif; ?><?php if ($type === 'RE'): ?><th class="num hidden sm:table-cell">รับชำระ</th><?php endif; ?>
           <th>สถานะ</th><th class="w-1"></th></tr></thead>
         <tbody>
@@ -48,7 +48,7 @@ $newUrl = url('/app/documents/new', ['type' => $type]);
               <td class="whitespace-nowrap"><a href="<?= e(url('/app/documents/' . $r['id'])) ?>" class="font-medium text-brand-600 hover:underline"><?= e($r['doc_no']) ?></a></td>
               <td class="max-w-[240px] truncate" title="<?= e($r['cust_name']) ?>"><?= e($r['cust_name']) ?></td>
               <td class="hidden max-w-[140px] truncate text-muted md:table-cell"><?= e($r['reference'] ?: '-') ?></td>
-              <?php if ($type !== 'RE' && !$note): ?><td class="hidden whitespace-nowrap lg:table-cell"><?= thai_date($r['due_date']) ?></td><?php endif; ?>
+              <?php if ($type !== 'RE' && $type !== 'DO' && !$note): ?><td class="hidden whitespace-nowrap lg:table-cell"><?= thai_date($r['due_date']) ?></td><?php endif; ?>
               <td class="num font-medium"><?= money($r['total']) ?></td>
               <?php if ($payable): ?><td class="num hidden sm:table-cell"><?= $r['pay_status'] && $bal > 0 ? money($bal) : '-' ?></td><?php endif; ?>
               <?php if ($type === 'RE'): ?><td class="num hidden sm:table-cell"><?= money($r['paid_this_time'] ?? $r['total']) ?></td><?php endif; ?>

@@ -84,6 +84,24 @@ check($row && $row['qty_milli'] === 10000 && (int)$row['net'] === 100000, 'ร�
 $dash = dashboard((int)substr($today, 0, 4), (int)substr($today, 5, 2));
 check($dash['sales'] > 0, 'Dashboard ยอดขาย ' . money($dash['sales']));
 
+
+// delivery note: quotation → delivery note (no sale, no stock) → invoice (sale, stock cut, deposit carried over)
+$balBefore = get_product($mat['id'])['balance_milli'];
+$qt = create_document(validate_document(['doc_type' => 'QT'] + $base + ['items' => [['product_id' => $svc['id'], 'description' => $svc['name'], 'qty_milli' => 5000, 'unit' => 'ชุด', 'unit_price' => 10000]]]), $uid);
+add_payment($qt['id'], ['paid_at' => $today, 'amount' => 20000, 'method' => 'cash'], $uid);
+$do = create_document(validate_document(draft_from($qt['id'], 'DO')), $uid);
+$dd = get_document($do['id']);
+check(str_starts_with($do['doc_no'], 'DO') && !(int)$dd['is_sale_root'] && $dd['pay_status'] === null && (int)$dd['deposit'] === 0, "ใบส่งของ {$do['doc_no']} จากใบเสนอราคา ไม่นับเป็นยอดขาย");
+check(get_product($mat['id'])['balance_milli'] === $balBefore, 'ใบส่งของไม่ตัดสต็อก');
+expect_error(fn() => add_payment($do['id'], ['paid_at' => $today, 'amount' => 100, 'method' => 'cash'], $uid), 'รับชำระ', 'ใบส่งของรับชำระไม่ได้');
+$ivDraft = draft_from($do['id'], 'IV');
+check($ivDraft['deposit'] === 20000 && $ivDraft['reference'] === $do['doc_no'], 'ใบแจ้งหนี้จากใบส่งของ ดึงมัดจำจากใบเสนอราคา 200.00');
+$iv2 = create_document(validate_document($ivDraft), $uid);
+check((int)get_document($iv2['id'])['is_sale_root'] === 1 && get_product($mat['id'])['balance_milli'] === $balBefore - 10000, 'ออกใบแจ้งหนี้จากใบส่งของ → เป็นยอดขายและตัดสต็อก');
+expect_error(fn() => create_document(validate_document(draft_from($do['id'], 'TX')), $uid), 'วางบิลแล้ว', 'ใบส่งของวางบิลได้ครั้งเดียว');
+$do2 = create_document(validate_document(draft_from($iv2['id'], 'DO')), $uid);
+expect_error(fn() => create_document(validate_document(draft_from($do2['id'], 'IV')), $uid), 'ไม่ต้องออกเอกสารขายซ้ำ', 'ใบส่งของที่ออกจากใบแจ้งหนี้ ห้ามออกใบแจ้งหนี้ซ้ำ');
+
 // backup: export → import back must leave every table identical
 $sum = fn() => array_map(fn($t) => one("CHECKSUM TABLE `$t`")['Checksum'], array_combine(array_diff(BACKUP_TABLES, ['images']), array_diff(BACKUP_TABLES, ['images'])));
 $before = $sum();

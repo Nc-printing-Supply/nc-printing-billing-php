@@ -53,7 +53,7 @@ $grid = 'md:grid-cols-[32px_minmax(0,1fr)_90px_80px_120px_100px_120px_32px]';
         <p class="hint" x-show="!fe.doc_no" x-text="mode === 'new' ? (head.doc_no ? 'กำหนดเลขเอง (ระบบจะตรวจไม่ให้ซ้ำ)' : 'ระบบจะออกเลขอัตโนมัติ' + (nextNo ? ': ' + nextNo : '')) : 'แก้ไขได้ ระบบจะตรวจไม่ให้ซ้ำ'"></p></div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="label" for="idate">วันที่ <span class="text-red-500">*</span></label><input id="idate" type="date" class="input" x-model="head.issue_date"></div>
-        <?php if ($type !== 'RE' && !is_note($type)): ?>
+        <?php if ($type !== 'RE' && $type !== 'DO' && !is_note($type)): ?>
           <div><label class="label" for="ddate"><?= $type === 'QT' ? 'ยืนราคาถึง' : 'ครบกำหนด' ?></label><input id="ddate" type="date" class="input" :class="fe.due_date && 'invalid'" x-model="head.due_date"><p class="err" x-show="fe.due_date" x-text="fe.due_date"></p></div>
         <?php endif; ?>
       </div>
@@ -146,7 +146,7 @@ $grid = 'md:grid-cols-[32px_minmax(0,1fr)_90px_80px_120px_100px_120px_32px]';
           <div class="flex justify-between"><dt class="text-gray-600" x-text="`ภาษีมูลค่าเพิ่ม ${head.vat_rate || 0}%`"></dt><dd class="num" x-text="M.money(parsed.calc.vat)"></dd></div>
         </div></template>
         <div class="flex justify-between border-t border-line pt-2 text-[16px] font-bold"><dt>จำนวนเงินรวมทั้งสิ้น</dt><dd class="num" x-text="M.money(parsed.calc.total)"></dd></div>
-        <?php if ($type !== 'QT' && !is_note($type)): ?>
+        <?php if (!is_pre_sale($type) && !is_note($type)): ?>
           <div class="flex items-center justify-between gap-3"><dt class="text-gray-600">หักเงินมัดจำ</dt><dd class="w-32"><input class="input text-right" :class="fe.deposit && 'invalid'" inputmode="decimal" placeholder="0.00" aria-label="หักเงินมัดจำ" x-model="head.deposit"></dd></div>
           <p class="text-right text-[12px] text-red-600" x-show="fe.deposit" x-text="fe.deposit"></p>
           <div class="flex justify-between font-semibold text-brand-700" x-show="parsed.calc.deposit > 0"><dt>ยอดที่ต้องชำระ</dt><dd class="num" x-text="M.money(parsed.calc.amountDue)"></dd></div>

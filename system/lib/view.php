@@ -40,6 +40,7 @@ function status_badge(array $d): string
         if ($pay) $b .= ' ' . badge($pay === 'paid' ? 'รับมัดจำครบ' : 'รับมัดจำแล้ว', 'violet');
         return $b;
     }
+    if ($d['doc_type'] === 'DO') return badge('ส่งของแล้ว', 'green');
     if ($pay) return badge(PAY_STATUS_LABEL[$pay], ['unpaid' => 'amber', 'partial' => 'violet', 'paid' => 'green', 'overdue' => 'red'][$pay]);
     return badge(STATUS_LABEL[$d['status']] ?? $d['status'], 'blue');
 }

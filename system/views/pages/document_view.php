@@ -8,6 +8,13 @@ $balance = $due - (int)$d['paid'];
 $void = $d['status'] === 'void';
 $note = is_note($d['doc_type']);
 $next = array_values(array_filter($meta['convert_to'], fn($t) => !is_note($t) || (int)$d['is_sale_root'] || $d['doc_type'] === 'TX'));
+// a delivery note is billed once: by the sale it came from, or by the first sale made from it
+$billedBy = null;
+if ($d['doc_type'] === 'DO') {
+    $billedBy = delivery_billed_by($d);
+    foreach ($d['children'] as $c) if (!$billedBy && !is_pre_sale($c['doc_type']) && !is_note($c['doc_type']) && $c['status'] !== 'void') $billedBy = DOC_META[$c['doc_type']]['label'] . ' ' . $c['doc_no'];
+    if ($billedBy) $next = [];
+}
 $api = fn($p) => "/api/documents/$id$p";
 ?>
 <div class="space-y-4" x-data>
@@ -21,6 +28,7 @@ $api = fn($p) => "/api/documents/$id$p";
       <?php if (!$void): ?><a class="btn" href="<?= e(url("/app/documents/$id/edit")) ?>"><?= icon('edit', 'h-4 w-4') ?>แก้ไข</a><?php endif; ?>
       <button class="btn" @click="api('<?= $api('/duplicate') ?>', { body: {} }).then((r) => { flashNext('success', 'ทำสำเนาเป็นฉบับร่าง ' + r.doc_no + ' แล้ว'); location.href = BASE + '/app/documents/' + r.id + '/edit'; }, (e) => $store.ui.toast('error', e.message))"><?= icon('copy', 'h-4 w-4') ?>ทำสำเนา</button>
       <a class="btn" href="<?= e(url("/print/document/$id", ['auto' => 1])) ?>" target="_blank"><?= icon('printer', 'h-4 w-4') ?>พิมพ์ / PDF</a>
+      <?php if ($d['doc_type'] === 'DO'): ?><a class="btn" href="<?= e(url("/print/document/$id", ['auto' => 1, 'prices' => 0])) ?>" target="_blank"><?= icon('printer', 'h-4 w-4') ?>พิมพ์แบบไม่แสดงราคา</a><?php endif; ?>
       <?php if ($payable && $balance > 0): ?><button class="btn btn-primary" @click="$dispatch('open-payment')"><?= icon('money', 'h-4 w-4') ?><?= $d['doc_type'] === 'QT' ? 'รับมัดจำ' : 'รับชำระ' ?></button><?php endif; ?>
     </div>
   </div>
@@ -46,7 +54,7 @@ $api = fn($p) => "/api/documents/$id$p";
             <div class="flex justify-between border-t border-line pt-1.5 font-bold"><dt>คงเหลือ</dt><dd class="num <?= $balance > 0 ? 'text-amber-700' : 'text-emerald-700' ?>"><?= money(max($balance, 0)) ?></dd></div>
             <?php if ((int)$d['paid'] > $due): ?><p class="text-[12.5px] font-medium text-amber-700">รับชำระเกินยอดหลังลดหนี้ <?= money((int)$d['paid'] - $due) ?> บาท — ต้องคืนเงินหรือหักกับงานถัดไป</p><?php endif; ?>
             <?php if ($due > 0): ?><div class="mt-1 h-2 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full bg-emerald-500" style="width: <?= min(100, (int)$d['paid'] / $due * 100) ?>%"></div></div><?php endif; ?>
-          <?php elseif (!$void && $d['status'] !== 'draft' && $d['source'] && $d['doc_type'] !== 'QT'): ?>
+          <?php elseif (!$void && $d['status'] !== 'draft' && $d['source'] && !is_pre_sale($d['doc_type'])): ?>
             <p class="pt-1 text-[12.5px] text-muted">การรับชำระบันทึกที่เอกสารต้นทาง <a class="text-brand-600 underline" href="<?= e(url('/app/documents/' . $d['source']['id'])) ?>"><?= e($d['source']['doc_no']) ?></a></p>
           <?php endif; ?>
         </dl>
@@ -71,6 +79,11 @@ $api = fn($p) => "/api/documents/$id$p";
         </section>
       <?php endif; ?>
 
+      <?php if ($billedBy && !$void): ?>
+        <section class="card p-4 text-[13.5px]"><h2 class="mb-1 font-semibold">การวางบิล</h2><p class="text-muted">ใบส่งของนี้วางบิลแล้วด้วย <?= e($billedBy) ?> — ยอดขาย ภาษี และการตัดสต็อกนับที่เอกสารนั้น</p></section>
+      <?php elseif ($d['doc_type'] === 'DO' && !$void): ?>
+        <p class="px-1 text-[12.5px] text-muted">ใบส่งของไม่นับเป็นยอดขายและไม่ตัดสต็อก — ออกใบแจ้งหนี้หรือใบกำกับภาษีจากใบส่งของนี้เมื่อวางบิล</p>
+      <?php endif; ?>
       <?php if (!$void && ($next || ($d['doc_type'] === 'QT' && $d['status'] !== 'draft'))): ?>
         <section class="card p-4"><h2 class="mb-2 font-semibold">ดำเนินการต่อ</h2>
           <div class="flex flex-col gap-2">
